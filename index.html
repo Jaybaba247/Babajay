@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102b24"><meta name="description" content="RGM Marketplace — shop, sell and discover trusted businesses across Delta State and beyond.">
-<title>RGM Marketplace</title><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css">
+<title>RGM Marketplace</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="#"><span class="brand-mark">R</span><span>RGM <b>MARKETPLACE</b><small>Shop local. Grow together.</small></span></a>
-<nav><a href="#categories">Categories</a><a href="#how">How it works</a></nav><div class="head-actions"><button class="btn ghost" id="loginBtn">Log in</button><button class="btn primary" id="sellBtn">Start selling</button><button class="menu" id="menuBtn">☰</button></div></header>
+<nav id="primaryNav"><a href="#categories">Categories</a><a href="#listings">Marketplace</a><a href="#how">How it works</a></nav><div class="head-actions"><button class="btn ghost" id="loginBtn">Log in</button><button class="btn primary" id="sellBtn">Start selling</button><button class="menu" id="menuBtn" aria-label="Open navigation menu" aria-controls="primaryNav" aria-expanded="false">☰</button></div></header>
 <main>
 <section class="hero"><div class="hero-copy"><span class="eyebrow">DELTA STATE • NIGERIA</span><h1>Your local market.<br><em>One marketplace.</em></h1><p>Discover products, services and businesses around you. Shop confidently, connect directly and grow with your community.</p>
 <div class="searchbar"><span>⌕</span><input id="searchInput" placeholder="What are you looking for today?"><select id="locationFilter"><option value="">All locations</option><option>Agbor</option><option>Asaba</option><option>Warri</option><option>Sapele</option><option>Ughelli</option><option>Oleh</option><option>Ogwashi-Uku</option></select><button id="searchBtn">Search</button></div>
