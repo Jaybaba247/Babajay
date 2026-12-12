@@ -62,3 +62,111 @@ drop policy if exists "Users update own listing images" on storage.objects;
 create policy "Users update own listing images" on storage.objects for update to authenticated using (bucket_id='listing-images' and (storage.foldername(name))[1]=auth.uid()::text) with check (bucket_id='listing-images' and (storage.foldername(name))[1]=auth.uid()::text);
 drop policy if exists "Users delete own listing images" on storage.objects;
 create policy "Users delete own listing images" on storage.objects for delete to authenticated using (bucket_id='listing-images' and (storage.foldername(name))[1]=auth.uid()::text);
+
+-- Buyer/seller account profiles. Account type is chosen at registration and is not
+-- editable by ordinary users; this prevents buyers granting themselves seller access.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text,
+  phone text,
+  account_type text not null default 'buyer' check (account_type in ('buyer','seller')),
+  created_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "Users can read own profile" on public.profiles;
+create policy "Users can read own profile" on public.profiles
+  for select to authenticated using (auth.uid() = id);
+grant select on public.profiles to authenticated;
+
+create or replace function public.handle_new_user_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, full_name, phone, account_type)
+  values (
+    new.id,
+    new.raw_user_meta_data ->> 'full_name',
+    new.raw_user_meta_data ->> 'phone',
+    case when new.raw_user_meta_data ->> 'account_type' = 'seller' then 'seller' else 'buyer' end
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created_profile on auth.users;
+create trigger on_auth_user_created_profile
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user_profile();
+
+-- Backfill accounts created before this migration. Existing accounts retain
+-- seller access for compatibility with the previous marketplace behaviour.
+insert into public.profiles (id, full_name, phone, account_type)
+select
+  u.id,
+  u.raw_user_meta_data ->> 'full_name',
+  u.raw_user_meta_data ->> 'phone',
+  case when u.raw_user_meta_data ->> 'account_type' = 'buyer' then 'buyer' else 'seller' end
+from auth.users u
+on conflict (id) do nothing;
+
+-- Enforce seller-only listing writes in the database, not just in the browser.
+drop policy if exists "Sellers can create own listings" on public.listings;
+create policy "Sellers can create own listings" on public.listings
+  for insert to authenticated
+  with check (
+    auth.uid() = seller_id
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.account_type = 'seller')
+  );
+drop policy if exists "Sellers can update own listings" on public.listings;
+create policy "Sellers can update own listings" on public.listings
+  for update to authenticated
+  using (
+    auth.uid() = seller_id
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.account_type = 'seller')
+  )
+  with check (
+    auth.uid() = seller_id
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.account_type = 'seller')
+  );
+drop policy if exists "Sellers can delete own listings" on public.listings;
+create policy "Sellers can delete own listings" on public.listings
+  for delete to authenticated
+  using (
+    auth.uid() = seller_id
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.account_type = 'seller')
+  );
+
+-- Buyer order requests. This workflow does not collect or confirm payment.
+create table if not exists public.orders (
+ id uuid primary key default gen_random_uuid(),
+ listing_id uuid references public.listings(id) on delete set null,
+ buyer_id uuid not null references auth.users(id) on delete cascade,
+ seller_id uuid not null references auth.users(id) on delete cascade,
+ quantity integer not null check (quantity between 1 and 1000),
+ unit_price numeric(14,2) not null default 0 check (unit_price >= 0),
+ total_price numeric(14,2) not null default 0 check (total_price >= 0),
+ buyer_note text check (buyer_note is null or char_length(buyer_note) <= 2000),
+ status text not null default 'requested' check (status in ('requested','accepted','rejected','fulfilled','cancelled')),
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ constraint orders_distinct_parties check (buyer_id <> seller_id)
+);
+create index if not exists orders_buyer_created_idx on public.orders(buyer_id,created_at desc);
+create index if not exists orders_seller_created_idx on public.orders(seller_id,created_at desc);
+alter table public.orders enable row level security;
+drop policy if exists "Order participants can view orders" on public.orders;
+create policy "Order participants can view orders" on public.orders for select to authenticated using (auth.uid()=buyer_id or auth.uid()=seller_id);
+drop policy if exists "Buyers can create own order requests" on public.orders;
+create policy "Buyers can create own order requests" on public.orders for insert to authenticated with check (
+ auth.uid()=buyer_id and buyer_id<>seller_id and status='requested'
+ and exists(select 1 from public.listings l where l.id=listing_id and l.seller_id=seller_id)
+);
+drop policy if exists "Sellers can update order status" on public.orders;
+create policy "Sellers can update order status" on public.orders for update to authenticated using (auth.uid()=seller_id) with check (auth.uid()=seller_id);
+revoke update on public.orders from authenticated;
+grant select,insert on public.orders to authenticated;
+grant update(status,updated_at) on public.orders to authenticated;
