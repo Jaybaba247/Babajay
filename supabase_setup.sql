@@ -47,6 +47,9 @@ drop policy if exists "Senders can send messages" on public.messages;
 create policy "Senders can send messages" on public.messages for insert to authenticated with check (auth.uid() = sender_id and sender_id <> receiver_id);
 drop policy if exists "Receivers can mark messages read" on public.messages;
 create policy "Receivers can mark messages read" on public.messages for update to authenticated using (auth.uid() = receiver_id) with check (auth.uid() = receiver_id);
+-- Limit message updates to the read receipt only; receivers cannot edit message content.
+revoke update on public.messages from authenticated;
+grant update (read_at) on public.messages to authenticated;
 
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('listing-images','listing-images',true,5242880,array['image/jpeg','image/png','image/webp'])
