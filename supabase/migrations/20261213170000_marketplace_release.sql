@@ -81,6 +81,7 @@ create policy "Sellers view verified delivery partners" on public.delivery_partn
 revoke update on public.delivery_partners from authenticated;
 grant update(coverage_state,coverage_city,available,verification_status) on public.delivery_partners to authenticated;
 
+drop policy if exists "Admins manage all listings" on public.listings;
 create policy "Admins manage all listings" on public.listings for all to authenticated
  using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'))
  with check(exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
@@ -111,3 +112,18 @@ end $$;
 revoke update on public.orders from authenticated;
 grant update(status) on public.orders to authenticated;
 grant select,insert on public.orders to authenticated;
+
+-- Allow the public registration flow to create delivery profiles, never admin profiles.
+create or replace function public.rgm_handle_new_user()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare requested_role text;
+begin
+ requested_role:=case
+  when new.raw_user_meta_data->>'account_type'='seller' or new.raw_user_meta_data->>'role'='seller' then 'seller'
+  when new.raw_user_meta_data->>'account_type'='delivery' or new.raw_user_meta_data->>'role'='delivery' then 'delivery'
+  else 'buyer' end;
+ insert into public.profiles(id,full_name,phone,role)
+ values(new.id,coalesce(new.raw_user_meta_data->>'full_name',''),new.raw_user_meta_data->>'phone',requested_role)
+ on conflict(id) do nothing;
+ return new;
+end $$;
