@@ -20,8 +20,8 @@ async function requestOrder(x){
  const raw=prompt("How many units would you like to order?","1");if(raw===null)return;
  const quantity=Number(raw);if(!Number.isInteger(quantity)||quantity<1||quantity>1000){toast("Enter a quantity between 1 and 1,000.");return}
  const note=prompt("Add a note for the seller (optional):","")||"";
- const unitPrice=Number(x.price||0);
- const {error}=await db.from("orders").insert({listing_id:x.id,buyer_id:currentUser.id,seller_id:x.seller_id,quantity,unit_price:unitPrice,total_price:unitPrice*quantity,buyer_note:note.trim()||null,status:"requested"});
+ if(x.price===null||x.price===undefined||x.price===""){toast("This seller has not set a price yet. Contact the seller first.");return}
+ const {error}=await db.from("orders").insert({listing_id:x.id,buyer_id:currentUser.id,quantity,buyer_note:note.trim()||null});
  if(error){toast("Order request failed. The updated database setup may not be applied.");console.error(error);return}
  modal("detailModal",false);toast("Order request sent.");loadOrders();
 }
@@ -31,7 +31,7 @@ async function loadOrders(){
  if(error){$("ordersContent").textContent="Orders unavailable. Apply the updated database setup. "+error.message;return}
  if(!data?.length){$("ordersContent").textContent="No orders yet.";return}
  const statuses=["requested","accepted","rejected","fulfilled","cancelled"];
- $("ordersContent").innerHTML=data.map(o=>{const incoming=o.seller_id===currentUser.id;return '<article class="dashboard-item"><div><b>'+(incoming?"Incoming order":"Your order")+'</b><small>'+new Date(o.created_at).toLocaleString()+' · '+o.quantity+' × '+money(o.unit_price)+'</small><p>Total: '+money(o.total_price)+' · Status: <strong>'+esc(o.status)+'</strong></p>'+(o.buyer_note?'<p>'+esc(o.buyer_note)+'</p>':'')+'</div>'+(incoming?'<label>Update status <select data-order-status="'+o.id+'">'+statuses.map(v=>'<option value="'+v+'" '+(o.status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+'</article>'}).join("");
+ $("ordersContent").innerHTML=data.map(o=>{const incoming=o.seller_id===currentUser.id;return '<article class="dashboard-item"><div><b>'+(incoming?"Incoming order":"Your order")+'</b><small>'+new Date(o.created_at).toLocaleString()+' · '+o.quantity+' × '+money(o.unit_price)+'</small><p>Total: '+money(o.total_price)+' · Status: <strong>'+esc(o.status)+'</strong></p>'+(o.buyer_note?'<p>'+esc(o.buyer_note)+'</p>':'')+'</div>'+(incoming&&o.status==="requested"?'<label>Update status <select data-order-status="'+o.id+'"><option value="requested" selected>requested</option>'+["accepted","rejected","cancelled"].map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</select></label>':incoming&&o.status==="accepted"?'<label>Update status <select data-order-status="'+o.id+'"><option value="accepted" selected>accepted</option>'+["fulfilled","cancelled"].map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</select></label>':'')+'</article>'}).join("");
  $("ordersContent").querySelectorAll("[data-order-status]").forEach(sel=>sel.onchange=async()=>{const {error}=await db.from("orders").update({status:sel.value,updated_at:new Date().toISOString()}).eq("id",sel.dataset.orderStatus).eq("seller_id",currentUser.id);if(error){toast("Status update failed: "+error.message);loadOrders()}else{toast("Order status updated.");loadOrders()}});
 }
 async function contactSeller(x){if(!currentUser){modal("detailModal",false);openAuth("login");toast("Log in to contact a seller.");return}if(x.seller_id===currentUser.id){toast("This is your listing.");return}let msg=prompt("Write a message to the seller:","Hello, I am interested in "+x.title+". Is it still available?");if(!msg)return;let {error}=await db.from("messages").insert({listing_id:x.id,sender_id:currentUser.id,receiver_id:x.seller_id,content:msg});if(error){toast("Could not send message. Check the database setup.");console.error(error)}else toast("Message sent to seller.")}
