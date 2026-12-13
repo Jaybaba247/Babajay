@@ -1,0 +1,22 @@
+name: Validate RGM Marketplace
+on:
+  push:
+    branches: [main, release/rgm-today-upgrade]
+  pull_request:
+    branches: [main]
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript syntax
+        run: node --check app.js
+      - name: Verify required app panels and server functions
+        run: |
+          grep -q 'id="bookingsModal"' index.html
+          grep -q 'id="deliveryModal"' index.html
+          test -f supabase/functions/paystack-initialize/index.ts
+          test -f supabase/functions/paystack-verify/index.ts
