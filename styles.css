@@ -6,3 +6,5 @@
 @media(max-width:850px){.head-actions #inboxBtn,.head-actions #myListingsBtn{display:none}}
 
 .item-actions{display:flex;gap:6px;align-items:center}.item-actions .btn{padding:8px 10px}@media(max-width:850px){.head-actions #bookingsBtn{display:none}}
+
+.item-actions{display:flex;gap:6px;align-items:center}.item-actions .btn{padding:8px 10px}@media(max-width:850px){.head-actions #bookingsBtn{display:none}}
