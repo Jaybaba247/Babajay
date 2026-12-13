@@ -170,3 +170,89 @@ create policy "Sellers can update order status" on public.orders for update to a
 revoke update on public.orders from authenticated;
 grant select,insert on public.orders to authenticated;
 grant update(status,updated_at) on public.orders to authenticated;
+
+
+-- Secure order pricing and seller-controlled order state transitions.
+-- The database derives seller and price from the selected listing; values sent
+-- by a buyer's browser are never trusted for these fields.
+create or replace function public.set_order_values_from_listing()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  listing_row record;
+begin
+  if auth.uid() is null or new.buyer_id <> auth.uid() then
+    raise exception 'You can only create an order for your own account';
+  end if;
+
+  select l.seller_id, l.price
+    into listing_row
+    from public.listings l
+   where l.id = new.listing_id;
+
+  if not found then
+    raise exception 'This listing is no longer available';
+  end if;
+  if listing_row.price is null then
+    raise exception 'The seller must set a price before an order can be requested';
+  end if;
+  if listing_row.seller_id = new.buyer_id then
+    raise exception 'You cannot order your own listing';
+  end if;
+
+  new.seller_id := listing_row.seller_id;
+  new.unit_price := listing_row.price;
+  new.total_price := listing_row.price * new.quantity;
+  new.status := 'requested';
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists orders_set_values_before_insert on public.orders;
+create trigger orders_set_values_before_insert
+  before insert on public.orders
+  for each row execute function public.set_order_values_from_listing();
+
+create or replace function public.guard_order_status_transition()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or auth.uid() <> old.seller_id then
+    raise exception 'Only the seller can update this order';
+  end if;
+
+  if new.id is distinct from old.id
+     or new.listing_id is distinct from old.listing_id
+     or new.buyer_id is distinct from old.buyer_id
+     or new.seller_id is distinct from old.seller_id
+     or new.quantity is distinct from old.quantity
+     or new.unit_price is distinct from old.unit_price
+     or new.total_price is distinct from old.total_price
+     or new.buyer_note is distinct from old.buyer_note
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Order details cannot be changed after submission';
+  end if;
+
+  if not (
+    (old.status = 'requested' and new.status in ('accepted','rejected','cancelled'))
+    or (old.status = 'accepted' and new.status in ('fulfilled','cancelled'))
+  ) then
+    raise exception 'This order status transition is not allowed';
+  end if;
+
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists orders_guard_status_before_update on public.orders;
+create trigger orders_guard_status_before_update
+  before update on public.orders
+  for each row execute function public.guard_order_status_transition();
