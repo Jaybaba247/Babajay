@@ -2,7 +2,7 @@ const SUPABASE_URL="https://obyqrpseqymfxvhgivvs.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_5p4m1TtSPbunurJXBawiYQ_-dIRz5_3";
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const categories=[["Food & Groceries","🥬"],["Clothing & Shoes","👟"],["Beauty & Hair","💇"],["Electronics","📱"],["Home & Furniture","🛋️"],["Drinks","🥤"],["Hotels & Stays","🏨"],["Events & Venues","🎉"],["Building Materials","🧱"],["Services","🧰"],["Automobiles","🚗"],["Other Businesses","🏪"]];
-let currentUser=null,currentAccountType="buyer",currentAccountTypes=["buyer"],currentProfileName="",authMode="login",allListings=[],sellerBadges={},editingListingId=null;
+let currentUser=null,currentAccountType="buyer",currentAccountTypes=["buyer"],currentProfileName="",authMode="login",allListings=[],sellerBadges={},editingListingId=null,likedListingIds=new Set(),followingIds=new Set();
 const $=id=>document.getElementById(id);
 $("year").textContent=new Date().getFullYear();
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2800)}
