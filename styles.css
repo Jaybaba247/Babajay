@@ -4,3 +4,7 @@
 
 .dashboard-list{display:grid;gap:10px;margin-top:18px;max-height:60vh;overflow:auto}.dashboard-item{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}.dashboard-item b{font-size:13px}.dashboard-item small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.dashboard-item p{font-size:12px;line-height:1.5;margin:8px 0 0;color:#526159;overflow-wrap:anywhere}.dashboard-item .btn{white-space:nowrap;padding:9px 12px}
 @media(max-width:850px){.head-actions #inboxBtn,.head-actions #myListingsBtn{display:none}}
+
+.item-actions{display:flex;gap:6px;align-items:center}.item-actions .btn{padding:8px 10px}@media(max-width:850px){.head-actions #bookingsBtn{display:none}}
+
+.item-actions{display:flex;gap:6px;align-items:center}.item-actions .btn{padding:8px 10px}@media(max-width:850px){.head-actions #bookingsBtn{display:none}}
