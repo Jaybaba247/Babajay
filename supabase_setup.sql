@@ -256,3 +256,64 @@ drop trigger if exists orders_guard_status_before_update on public.orders;
 create trigger orders_guard_status_before_update
   before update on public.orders
   for each row execute function public.guard_order_status_transition();
+
+
+-- Additional validation hardening (safe to re-run).
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conrelid = 'public.listings'::regclass
+       and conname = 'listings_nonnegative_price_check'
+  ) then
+    alter table public.listings
+      add constraint listings_nonnegative_price_check
+      check (price is null or price >= 0) not valid;
+  end if;
+end;
+$$;
+
+-- A listing-linked message must be addressed to that listing's actual seller.
+-- Generic replies without a listing_id remain available to existing conversations.
+create or replace function public.validate_marketplace_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  actual_seller uuid;
+begin
+  if auth.uid() is null or new.sender_id <> auth.uid() then
+    raise exception 'Messages must be sent from your signed-in account';
+  end if;
+  if new.sender_id = new.receiver_id then
+    raise exception 'You cannot message yourself';
+  end if;
+  if char_length(btrim(new.content)) < 1 or char_length(new.content) > 5000 then
+    raise exception 'Message must contain between 1 and 5000 characters';
+  end if;
+
+  if new.listing_id is not null then
+    select l.seller_id into actual_seller
+      from public.listings l
+     where l.id = new.listing_id;
+    if not found then
+      raise exception 'The listing for this message no longer exists';
+    end if;
+    if actual_seller <> new.receiver_id then
+      raise exception 'Listing enquiries must be sent to the listing seller';
+    end if;
+    if actual_seller = new.sender_id then
+      raise exception 'Sellers cannot start an enquiry to themselves';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists messages_validate_before_insert on public.messages;
+create trigger messages_validate_before_insert
+  before insert on public.messages
+  for each row execute function public.validate_marketplace_message();
