@@ -17,3 +17,6 @@
 
 @media(max-width:850px){.head-actions #inboxBtn,.head-actions #myListingsBtn,.head-actions #ordersBtn,.head-actions #bookingsBtn,.head-actions #deliveryBtn,.head-actions #adminBtn{display:none!important}}@media(max-width:520px){.head-actions #sellBtn{display:none!important}.head-actions #loginBtn{display:inline-flex!important;order:0!important}.head-actions #dashboardBtn{display:inline-flex!important}}
 .like-toggle,.follow-toggle{border:1px solid #dce6dc;background:#fff;color:#355b45;border-radius:20px;padding:7px 11px;font-size:10px;font-weight:800;cursor:pointer}.like-toggle.active,.follow-toggle.active{background:#e9f5eb;border-color:#9fc6a4;color:#1c6334}.social-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+
+/* Live marketplace and seller payment presentation */
+.live-indicator{display:inline-flex;align-items:center;gap:5px}.live-indicator:before{content:"";width:7px;height:7px;border-radius:50%;background:#22a06b;display:inline-block}.checkout-item b{overflow-wrap:anywhere}
