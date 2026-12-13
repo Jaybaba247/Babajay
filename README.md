@@ -28,9 +28,9 @@ Mobile-friendly local marketplace for discovering and listing products and servi
 
 The SQL script is intended to be repeatable, but an existing database may have older tables with different columns. Review any SQL errors rather than assuming the schema was updated.
 
-## Current limitations — not yet a full commerce release
+## Deployment status\n\nThe current Vercel production deployment is available at https://rgm-marketplace.vercel.app. The deployment was uploaded directly from the repository source; automatic GitHub-to-Vercel deployments have not been verified. The existing Netlify site has not been changed.\n\n## Current limitations — not yet a full commerce release
 
-The current code is a marketplace discovery and seller-contact MVP. It does **not** yet implement payment processing, checkout/orders, refunds, escrow, delivery-partner assignment or tracking, hotel room/event booking, or an admin moderation dashboard. Those features require confirmed business rules, provider credentials and database setup; the app must not pretend a payment or booking has happened when it has not.
+The current code is a marketplace discovery, seller-contact and order-request MVP. It does **not** yet implement payment processing, checkout/orders, refunds, escrow, delivery-partner assignment or tracking, hotel room/event booking, or an admin moderation dashboard. Those features require confirmed business rules, provider credentials and database setup; the app must not pretend a payment or booking has happened when it has not.
 
 ## Publishing
 
