@@ -8,3 +8,6 @@
 .item-actions{display:flex;gap:6px;align-items:center}.item-actions .btn{padding:8px 10px}@media(max-width:850px){.head-actions #bookingsBtn{display:none}}
 
 .item-actions{display:flex;gap:6px;align-items:center}.item-actions .btn{padding:8px 10px}@media(max-width:850px){.head-actions #bookingsBtn{display:none}}
+
+/* Always-visible account access */
+.head-actions #loginBtn{display:inline-flex!important;align-items:center;justify-content:center;background:var(--green);color:#fff;border:2px solid var(--green);font-weight:850;min-width:92px;box-shadow:0 3px 10px #123b3024}.head-actions #loginBtn:hover{background:var(--green2)}@media(max-width:520px){.head-actions #loginBtn{padding:10px 12px!important;min-width:78px;font-size:12px!important;order:-1}.head-actions{gap:6px}.topbar{gap:8px}.brand{flex-shrink:0}}
