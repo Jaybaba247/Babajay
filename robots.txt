@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rgm-marketplace.vercel.app/sitemap.xml
